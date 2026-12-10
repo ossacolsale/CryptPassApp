@@ -24,24 +24,23 @@ Browser builds share the UI and submit protection, but the current filesystem ad
 
 ## Build and test
 
-Use Node.js 22 and Cordova CLI 11.1.0 for the Electron packaging toolchain. Install dependencies with `npm ci`; the postinstall script applies a compatibility patch for `cordova-electron@4.0.0` and `electron-builder@26.15.3`.
+Use Node.js 22. Install the locked toolchain, including Cordova CLI 13.0.0, with `npm ci`. The postinstall script adapts `cordova-electron@4.0.0` to the pinned Electron Builder 27 prerelease, which uses patched packaging dependencies and removes the legacy Squirrel tooling chain.
 
 The committed `.npmrc` uses `install-links=true` so repository-local plugins are installed as packed copies, matching the lockfile on clean machines and CI runners.
 
 ```sh
-npm install --global cordova@11.1.0
 npm ci
 npm test
 npx tsc --noEmit
-cordova platform add electron@4.0.0 --nosave
+npx cordova platform add electron@4.0.0 --nosave
 npm run build-electron
 ```
 
 Electron outputs are written to `platforms/electron/build/`. Each host builds only its native x64 targets; the compatibility patch disables Electron Builder publishing (`publish: never`). The CryptPass dependency compilation uses a cross-platform Node cleanup instead of its Unix-only `rm` script.
 
-Android builds also need SDK Platform 36, Build Tools 35.0.0 and JDK 17 installed. Use `cordova platform add android --nosave` if needed; `npm run electron-compile && cordova build android --debug` produces a test APK with the distinct `com.cryptpass.app.debug` ID. `npm run build-android` is for explicitly authorized Android releases. `npm run test-electron` launches the desktop app for manual testing; `npm run test-android` launches it on an attached device/emulator.
+Android builds also need SDK Platform 36, Build Tools 35.0.0 and JDK 17 installed. Use `npx cordova platform add android --nosave` if needed; `npm run electron-compile && npx cordova build android --debug` produces a test APK with the distinct `com.cryptpass.app.debug` ID. `npm run build-android` is for explicitly authorized Android releases. `npm run test-electron` launches the desktop app for manual testing; `npm run test-android` launches it on an attached device/emulator.
 
-The current development lockfile still contains deprecated toolchain packages. `q@1.5.1` comes through `cordova-common@5.0.1` from `cordova-android@14.0.1`, `cordova-browser@7.0.0` and `cordova-electron@4.0.0`. `glob@7.2.3` and `inflight@1.0.6` come through `shelljs@0.8.5` from `cordova-browser`, `rimraf@3.0.2` from `electron-devtools-installer@3.2.1` in `cordova-electron`, and `@electron/asar@3.4.1` in `electron-builder`; `rimraf@2.6.3` comes through `temp@0.9.4` in the Windows packaging chain. `boolean@3.2.0` comes through `global-agent@3.0.0` and `roarr@2.15.4` in the Electron builder chain. These are development and packaging dependencies. The current Cordova parents are still in use, and major-version overrides can break their consumers. The migration path is to move Android to a Cordova platform/toolchain release whose supported `cordova-common` tree removes `q`, and replace `cordova-electron@4.0.0` with a maintained Electron packaging path whose builder tree removes the `electron-devtools-installer` and `temp` chains; then run `npm explain`, `npm ls`, Android plugin checks and Linux/Windows packaging before updating the lockfile. Recheck the paths after that migration.
+The dependency overrides keep the desktop Electron runtime aligned with the version in the root manifest. They also select patched glob, minimatch and tar versions for the build tools, plus newer ShellJS and DevTools installer versions for the legacy Cordova platforms. These tools run during development and packaging. Cordova still brings in the deprecated `q` and `stringify-package` packages.
 
 For a signed Windows release, provide a certificate file and password through Electron Builder's `CSC_LINK` and `CSC_KEY_PASSWORD` environment variables, or configure the `electron.windows.signing.release` object in `build.json`. Do not commit certificate files or passwords. The default build is unsigned.
 
@@ -55,7 +54,7 @@ To publish a desktop release:
 2. Open **Actions → Electron x64 → Run workflow**, select **master** and run it. Selecting another branch runs just the native builds and checks.
 3. Both Windows and Linux x64 jobs check the version, run the tests and TypeScript checks, build the installers and verify their filenames and file signatures. Once both jobs succeed, the release job downloads their artifacts, checks the three installers together and creates `vX.Y.Z` at the commit used by the build. It then attaches the portable Windows EXE, Linux AppImage and DEB to the GitHub Release.
 
-An existing release (including a draft) or tag blocks publication. If publishing fails after tag creation, inspect the tag, commit and any draft before recovery. A new run will refuse to reuse that tag. The two intermediate Actions artifacts expire after two days. The installer files uploaded to the release have their own storage and remain downloadable from **Releases**.
+An existing release (including a draft) or tag blocks publication. If publishing fails after tag creation, inspect the tag, commit and any draft before recovery. A new run will refuse to reuse that tag. The release job downloads only artifacts from its workflow run and fails on a digest mismatch. The two intermediate Actions artifacts expire after two days. The installer files uploaded to the release have their own storage and remain downloadable from **Releases**.
 
 CI and native build jobs have `contents: read`. Only the release job has `contents: write`. Electron Builder publishing remains disabled.
 

@@ -1,7 +1,7 @@
 {
   "name": "com.cryptpass.app",
   "displayName": "CryptPass",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "description": "A sample Apache Cordova application that responds to the deviceready event.",
   "main": "index.js",
   "scripts": {
@@ -24,13 +24,14 @@
   "devDependencies": {
     "@types/jquery": "^3.5.14",
     "@types/wicg-file-system-access": "^2020.9.5",
+    "cordova": "13.0.0",
     "cordova-android": "^14.0.1",
     "cordova-browser": "7.0.0",
     "cordova-clipboard": "^1.3.0",
     "cordova-electron": "4.0.0",
     "cordova-plugin-cryptpass-secure-storage": "file:local-plugins/cordova-plugin-cryptpass-secure-storage",
     "cordova-plugin-cryptpass-storage": "file:local-plugins/cordova-plugin-cryptpass-storage",
-    "electron": "44.9.3",
+    "electron": "44.12.1",
     "esbuild": "^0.28.2",
     "events": "^3.3.0",
     "jsdom": "29.1.1",
@@ -56,8 +57,16 @@
     "cryptpass": "0.2.0"
   },
   "overrides": {
-    "electron": "44.9.3",
-    "electron-builder": "26.15.3",
-    "tar": "7.5.22"
+    "electron": "$electron",
+    "electron-builder": "27.0.0-alpha.17",
+    "cordova-browser": {
+      "shelljs": "0.10.0"
+    },
+    "cordova-electron": {
+      "electron-devtools-installer": "4.0.0"
+    },
+    "tar": "8.1.7",
+    "glob": "14.0.9",
+    "minimatch": "11.0.12"
   }
 }

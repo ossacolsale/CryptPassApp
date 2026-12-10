@@ -23,28 +23,26 @@ jobs:
             runner: ubuntu-22.04
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
       - name: Check release versions
         run: node scripts/check-release-version.js
       - run: npm ci
-      - name: Install Cordova CLI
-        run: npm install --global cordova@11.1.0
       - run: npm test
       - run: npx tsc --noEmit
       - name: Prepare native Electron platform
-        run: cordova platform add electron@4.0.0 --nosave
+        run: npx cordova platform add electron@4.0.0 --nosave
       - run: npm run build-electron
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Verify native distributables
         run: node scripts/check-electron-artifacts.js ${{ matrix.platform }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: electron-${{ matrix.platform }}-x64
           retention-days: 2
@@ -62,10 +60,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Verify release version
@@ -73,14 +71,16 @@ jobs:
         run: |
           version=$(node scripts/check-release-version.js)
           echo "value=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: electron-windows-x64
           path: release-assets
-      - uses: actions/download-artifact@v4
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: electron-linux-x64
           path: release-assets
+          digest-mismatch: error
       - name: Verify all three release files
         run: node scripts/check-electron-artifacts.js all release-assets
       - name: Create GitHub release

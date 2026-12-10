@@ -249,7 +249,7 @@ public class SecureStorage extends CordovaPlugin {
         if (versioned) return decryptRecord(service, record, true);
 
         byte[] legacyKey = rsa.decrypt(wrappedKey, service2alias(service));
-        String plaintext = new String(AES.decrypt(ct, legacyKey, iv, adata, mode), "UTF-8");
+        String plaintext = AES.decrypt(ct, legacyKey, iv, adata, mode);
         JSONObject migrated = AES.encrypt(plaintext.getBytes("UTF-8"), adata);
         byte[] newAesKey = Base64.decode(migrated.getString("key"), Base64.DEFAULT);
         migrated.put("key", Base64.encodeToString(rsa.encryptOaep(newAesKey, service2oaepAlias(service)), Base64.DEFAULT));
@@ -274,10 +274,10 @@ public class SecureStorage extends CordovaPlugin {
         byte[] aesKey = oaep
             ? rsa.decryptOaep(wrapped, service2oaepAlias(service))
             : rsa.decrypt(wrapped, service2alias(service));
-        return new String(AES.decrypt(
+        return AES.decrypt(
             Base64.decode(data.getString("ct"), Base64.DEFAULT), aesKey,
             Base64.decode(data.getString("iv"), Base64.DEFAULT),
-            Base64.decode(data.getString("adata"), Base64.DEFAULT), data.getString("mode")), "UTF-8");
+            Base64.decode(data.getString("adata"), Base64.DEFAULT), data.getString("mode"));
     }
 
     private SharedPreferencesHandler getStorage(String service) {

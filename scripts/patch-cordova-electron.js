@@ -15,6 +15,8 @@ if (start < 0 || end < 0) throw new Error('Cannot locate cordova-electron build(
 const method = `    build () {
         const { Platform, Arch } = require('app-builder-lib');
         const config = { ...(this.buildSettings.config || {}) };
+        // Cordova duplicates electronVersion in an option removed by Electron Builder 27.
+        delete config.electronDownload;
         const buildOptions = { projectDir: this.api.locations.www, config, publish: 'never' };
         const targets = new Map();
         for (const [name, platform] of [['linux', Platform.LINUX], ['mac', Platform.MAC], ['win', Platform.WINDOWS]]) {
@@ -41,8 +43,8 @@ const signingStart = source.indexOf('    __appendWindowsUserSigning (config, bui
 const signingEnd = source.indexOf('\n    }\n\n    configureBuildSettings', signingStart);
 if (signingStart < 0 || signingEnd < 0) throw new Error('Cannot locate Windows signing implementation');
 const signing = `    __appendWindowsUserSigning (config, buildConfigs) {
-        if (!buildConfigs.signtoolOptions) buildConfigs.signtoolOptions = {};
-        const options = buildConfigs.signtoolOptions;
+        const options = { type: 'signtool' };
+        buildConfigs.sign = options;
         const certificateFile = config.certificateFile || process.env.CSC_LINK;
         if (certificateFile && fs.existsSync(certificateFile)) options.certificateFile = certificateFile;
         else if (certificateFile) events.emit('warn', 'The configured Windows signing certificate cannot be found.');

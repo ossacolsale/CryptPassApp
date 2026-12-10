@@ -58,6 +58,8 @@ for (const [platform, native, expected] of [['linux', 'linux', ['AppImage', 'deb
         await builder.build();
         assert.equal(options.publish, 'never');
         assert.equal(options.targets.size, 1);
+        assert.ok(options.config.electronVersion);
+        assert.ok(!Object.hasOwn(options.config, 'electronDownload'));
         const [[targetPlatform, architectures]] = options.targets;
         assert.equal(targetPlatform.nodeName, platform);
         const { Arch } = buildRequire('app-builder-lib');
@@ -105,6 +107,7 @@ test('CI runs only fast checks on master pushes and pull requests', () => {
     });
     assert.deepEqual(Object.keys(workflow.jobs), ['test']);
     const steps = workflow.jobs.test.steps;
+    for (const step of steps.filter(step => step.uses)) assert.match(step.uses, /@[0-9a-f]{40}$/);
     assert.deepEqual(steps.filter(step => step.run).map(step => step.run), ['npm ci', 'npm test', 'npx tsc --noEmit']);
     assert.deepEqual(steps.filter(step => step.uses).map(step => step.uses.split('@')[0]), ['actions/checkout', 'actions/setup-node']);
 });
@@ -119,6 +122,9 @@ test('manual master releases publish verified assets from both native builds at 
     assert.deepEqual(workflow.jobs.release.permissions, { contents: 'write' });
     assert.deepEqual(workflow.jobs.build.strategy.matrix.include.map(item => item.platform), ['windows', 'linux']);
     const steps = workflow.jobs.build.steps;
+    for (const step of [...steps, ...workflow.jobs.release.steps].filter(step => step.uses)) {
+        assert.match(step.uses, /@[0-9a-f]{40}$/);
+    }
     for (const command of ['npm ci', 'npm test', 'npx tsc --noEmit', 'npm run build-electron']) {
         assert.ok(steps.some(step => step.run === command), command);
     }
@@ -129,6 +135,7 @@ test('manual master releases publish verified assets from both native builds at 
     const downloads = workflow.jobs.release.steps.filter(step => step.uses?.startsWith('actions/download-artifact'));
     assert.deepEqual(downloads.map(step => step.with.name), ['electron-windows-x64', 'electron-linux-x64']);
     assert.ok(downloads.every(step => step.with.path === 'release-assets'));
+    assert.ok(downloads.every(step => step.with['digest-mismatch'] === 'error' && !step.with['run-id'] && !step.with['github-token']));
     const publish = workflow.jobs.release.steps.find(step => step.name === 'Create GitHub release');
     assert.equal(publish.env.RELEASE_TAG, 'v${{ steps.version.outputs.value }}');
     assert.equal(publish.env.RELEASE_COMMIT, '${{ github.sha }}');

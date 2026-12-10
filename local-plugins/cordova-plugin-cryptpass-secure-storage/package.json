@@ -1,6 +1,6 @@
 {
   "name": "cordova-plugin-cryptpass-secure-storage",
-  "version": "5.1.1-cryptpass.1",
+  "version": "5.1.1-cryptpass.2",
   "description": "Repository-controlled secure storage fork for CryptPass",
   "author": "Yiorgis Gozadinos <ggozad@crypho.com>",
   "contributors": [
